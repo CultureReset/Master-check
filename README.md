@@ -1,52 +1,45 @@
 # master-check
 
-The platform admin dashboard. Standalone — no shared code with
-`check-user-` (the tenant dashboard) or any other CultureReset repo. Talks
-only to `api-layer-unified`'s `/api/admin/*` routes.
+Static admin page for the platform owner: tenants, public directory listings, and the app and connector catalogs.
 
-No build step — plain HTML/JS. Open `index.html` in a browser or serve with
-any static file server.
+## What it is
 
-## Why this can never be mistaken for the user dashboard
+A small browser dashboard for the person who runs the whole platform. After signing in it shows every business (tenant) and what apps they installed, lets the admin edit each tenant's public directory listing, and manages the platform-wide catalogs of apps and connectors. It is only the screen: the data and the rules live in a separate backend called `api-layer-unified`, which is not in this repo.
 
-- Different visual identity entirely (dark, monospace) — not a theme toggle
-  on shared components.
-- Its own `js/auth.js`, `js/api.js`, `js/config.js` — zero files imported
-  from or shared with `check-user-`.
-- No signup form. A platform admin account is granted by adding a row to
-  `platform_admins` — it does not self-serve the way a tenant account does
-  in `check-user-`.
-- Server-side, `api-layer-unified`'s `middleware/adminAuth.js` checks
-  `platform_admins`, a completely different table from the `tenant_members`
-  check `middleware/tenantAuth.js` runs. A tenant's session token gets a 403
-  here, not partial access.
+## How it works
 
-## The Directory tab
+- No build step. `index.html` loads `supabase-js` from jsdelivr and then the scripts in `js/` (about 640 lines in 15 files).
+- `js/config.js` defines `window.PLATFORM_CONFIG` with `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `API_BASE` (default `http://localhost:4000`). The committed file leaves the Supabase values blank.
+- `js/auth.js`: Supabase Auth email and password sign-in. It stops with an error message if `config.js` is not filled in.
+- `js/api.js`: `adminApi()` sends the session token as a Bearer header to `API_BASE`.
+- Panels and the routes they call: `tenants-panel.js` (`/api/admin/tenants`), `directory-panel.js` (`/api/admin/directory`, PATCH `/:tenant_id`), `apps-catalog-panel.js` (`/api/admin/apps-catalog`), `connectors-catalog-panel.js` (`/api/admin/connectors-catalog`). `dashboard.js` ties the tabs together.
+- `js/extracted/` holds a toast, a confirm dialog and a schema-driven form (`schema-form.js`), copied from other repos as `js/extracted/README.md` explains.
+- Per the earlier README, admin rights are decided on the server by a `platform_admins` table. That check is in the backend and could not be verified from this repo.
 
-Card-grid layout adapted from `gcr-unified`'s `GCRCard.jsx` (image with a
-CSS-only fallback, category badge, name/description below) — but reading
-`api-layer-unified`'s `tenant_profiles` table instead of GCR's `entity`
-table, and without the GCR-specific pieces (live availability, star
-ratings, computed open/closed status) that this platform's simpler profile
-model has no data to support. This is the Chamber-of-Commerce white-label
-surface: every tenant's listing, editable inline by admin, regardless of
-what that tenant has set for themselves in `check-user-`'s Profile tab.
+## Run it
 
-## Why the two catalog managers are separate files
+```sh
+python3 -m http.server 8000    # then open http://localhost:8000/
+```
 
-`js/apps-catalog-panel.js` and `js/connectors-catalog-panel.js` are not a
-single generic "manage a catalog" component, for the same reason
-`api-layer-unified`'s `routes/admin-apps-catalog.js` and
-`routes/admin-connectors-catalog.js` aren't merged: Apps and Connectors are
-different systems that happen to both need a CRUD screen, not the same
-system twice.
+Before it works, fill in `js/config.js` (same Supabase project as the backend), run `api-layer-unified` at `API_BASE`, create a Supabase Auth user, and add that user to `platform_admins`. Settings live in `js/config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `API_BASE`); there are no environment variables.
 
-## Setup
+## Status
 
-1. Fill in `js/config.js` — same Supabase project as the other two repos.
-2. Serve the folder.
-3. Sign up a user through Supabase Auth directly (dashboard or SQL editor —
-   not through this app), then add their user id to `platform_admins` in
-   the database once. After that, they can sign in here.
-4. Use the Tenants tab to see every tenant and what's installed; use the two
-   Catalog tabs to define what apps and connectors exist platform-wide.
+Stalled: a tidy, small, unconfigured admin front end for a backend that is not in this repo, with nothing deployed or wired up here.
+
+## Where it fits
+
+```mermaid
+flowchart LR
+  A[Platform admin] --> M[master-check static page]
+  M -->|sign in| SB[(Supabase Auth)]
+  M -->|Bearer token, /api/admin/*| L[api-layer-unified, localhost:4000 by default]
+  L --> T[tenants, directory, apps and connectors catalogs]
+```
+
+## Related repos
+
+- `api-layer-unified`: the backend this page talks to.
+- `check-user-`: the separate tenant dashboard; the two share no files.
+- `gcr-unified`: the directory card layout was adapted from its `GCRCard.jsx`.
