@@ -1,5 +1,7 @@
 # master-check
 
+> **Where this fits:** It is a standalone experiment from Aug 2026 (no shared code or database with `gcr-api-clean` or the NEXT GENT box), not wired into Jarvis, Paperclip, the phone or receipts; its value to NEXT GENT today is the patterns it collected.
+
 The platform admin dashboard. Standalone — no shared code with
 `check-user-` (the tenant dashboard) or any other CultureReset repo. Talks
 only to `api-layer-unified`'s `/api/admin/*` routes.
@@ -50,3 +52,7 @@ system twice.
    the database once. After that, they can sign in here.
 4. Use the Tenants tab to see every tenant and what's installed; use the two
    Catalog tabs to define what apps and connectors exist platform-wide.
+
+## Extracted patterns (`js/extracted/`)
+
+`js/extracted/` holds front-end patterns copied from `Admin-dashboard-main`: `toast.js` (replaces the `alert()` calls), `confirm-modal.js` (asks before retiring a catalog entry) and `schema-form.js` (the directory edit form is built from field definitions, validates per field and PATCHes only changed fields). See [`js/extracted/README.md`](js/extracted/README.md).
